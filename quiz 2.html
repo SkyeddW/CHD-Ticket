@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Service Procedure Quiz</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        #quiz-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 700px;
+            padding: 2.5rem;
+        }
+        h1 {
+            color: #1a2533;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .instructions {
+            text-align: left;
+            color: #3e5062;
+            font-size: 1.1em;
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+        ol#sortable-list {
+            list-style-type: none;
+            padding: 0;
+            counter-reset: list-item; /* Initialize counter */
+        }
+        ol#sortable-list li {
+            border: 1px solid #e1e8ed;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: grab;
+            position: relative;
+            transition: background-color 0.2s, box-shadow 0.2s, border-left 0.3s;
+            display: flex;
+            align-items: flex-start; /* Align number to the top */
+        }
+        ol#sortable-list li:before { /* This styles the number outside the box */
+            counter-increment: list-item;
+            content: counter(list-item);
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #3498db;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            margin-right: 15px;
+            margin-top: 5px; /* Adjust vertical alignment */
+        }
+        .step-container {
+            flex-grow: 1;
+        }
+        .step-content {
+            line-height: 2.2; /* Increased for better spacing with choices */
+        }
+        ol#sortable-list li.dragging {
+            opacity: 0.5;
+            background: #eaf5fc;
+        }
+        .choice-group {
+            display: inline-flex;
+            gap: 8px;
+            margin: 0 5px;
+            padding-bottom: 2px;
+        }
+        .choice {
+            padding: 5px 12px;
+            border: 1px solid #ccc;
+            border-radius: 15px; /* Pill shape */
+            cursor: pointer;
+            background-color: #e9ecef;
+            transition: background-color 0.2s, border-color 0.2s;
+            user-select: none;
+        }
+        .choice:hover {
+            background-color: #dee2e6;
+        }
+        .choice.selected {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        .choice.correct {
+            background-color: #2ecc71;
+            color: white;
+            border-color: #2ecc71;
+        }
+        .choice.incorrect {
+            background-color: #e74c3c;
+            color: white;
+            border-color: #e74c3c;
+        }
+        .hint {
+            display: none; /* Hide hints by default */
+            font-size: 0.9em;
+            color: #c0392b;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #fbebeb;
+            border-radius: 6px;
+            border-left: 3px solid #e74c3c;
+        }
+        .correct-order { border-left: 5px solid #2ecc71; }
+        .incorrect-order { border-left: 5px solid #e74c3c; }
+        button {
+            display: block; width: 100%; padding: 15px; font-size: 1.1em; font-weight: bold; color: #fff;
+            background: linear-gradient(45deg, #3498db, #2980b9); border: none; border-radius: 8px; cursor: pointer;
+            margin-top: 2rem; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+        #results {
+            text-align: center; font-size: 1.2em; font-weight: bold; margin-top: 1.5rem;
+            padding: 15px; border-radius: 8px;
+        }
+        .results-correct { color: #27ae60; background-color: #e8f9f0; }
+        .results-incorrect { color: #c0392b; background-color: #fbebeb; }
+
+        /* --- Modal Styles --- */
+        #modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        #modal-content {
+            background-color: #fff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        #modal-content h2 {
+            margin-top: 0;
+            color: #2980b9;
+        }
+        #modal-close-btn {
+            background: #3498db;
+            padding: 12px 25px;
+            margin-top: 15px;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div id="quiz-container">
+        <h1>Customer Service Procedure Quiz</h1>
+        <p class="instructions">
+            <strong>Scenario:</strong> After verification, the customer’s inquiry meets all the requirements. Please choose the right word(s) to complete each sentence and drag the steps into the correct order.
+        </p>
+
+        <ol id="sortable-list">
+            <li draggable="true" data-id="1">
+                <div class="step-container">
+                    <span class="step-content">
+                        You must ensure the booking 
+                        <span class="choice-group" data-answer="isn't">
+                            <span class="choice" data-value="is">is</span>
+                            <span class="choice" data-value="isn't">isn't</span>
+                        </span>
+                        an airline direct booking.
+                    </span>
+                    <div class="hint"><strong>Hint:</strong> If the booking is made directly with the airline, we cannot process it. The booking must *not* be a direct one.</div>
+                </div>
+            </li>
+            <li draggable="true" data-id="2">
+                <div class="step-container">
+                    <span class="step-content">
+                        Check before creating a query ticket is to confirm seat availability in the same 
+                        <span class="choice-group" data-answer="class">
+                            <span class="choice" data-value="class">class</span>
+                            <span class="choice" data-value="cabin">cabin</span>
+                        </span>.
+                    </span>
+                    <div class="hint"><strong>Hint:</strong> The procedure flowchart specifically notes to check for availability in the same booking *class*, not just the cabin.</div>
+                </div>
+            </li>
+            <li draggable="true" data-id="3">
+                <div class="step-container">
+                    <span class="step-content">
+                        Confirm the 
+                        <span class="choice-group" data-answer="adult">
+                            <span class="choice" data-value="child">child</span>
+                            <span class="choice" data-value="adult">adult</span>
+                        </span>
+                        ticket was originally booked from 
+                        <span class="choice-group" data-answer="Trip.com">
+                            <span class="choice" data-value="AL">AL</span>
+                            <span class="choice" data-value="Trip.com">Trip.com</span>
+                        </span>.
+                    </span>
+                    <div class="hint"><strong>Hint:</strong> According to the first step of the procedure, we must confirm the original adult ticket was booked via Trip.com to proceed.</div>
+                </div>
+            </li>
+            <li draggable="true" data-id="4">
+                <div class="step-container">
+                    <span class="step-content">
+                        A request can be processed if it is 
+                        <span class="choice-group" data-answer="more">
+                            <span class="choice" data-value="more">more</span>
+                            <span class="choice" data-value="less">less</span>
+                        </span>
+                        than 24 hours before departure.
+                    </span>
+                    <div class="hint"><strong>Hint:</strong> Requests within 24 hours of departure cannot be handled. We need *more* than 24 hours to process the request.</div>
+                </div>
+            </li>
+            <li draggable="true" data-id="5">
+                <div class="step-container">
+                    <span class="step-content">
+                        The flight route must be confirmed as 
+                        <span class="choice-group" data-answer="not a pure">
+                            <span class="choice" data-value="a pure">a pure</span>
+                            <span class="choice" data-value="not a pure">not a pure</span>
+                        </span>
+                        Mainland China domestic flight.
+                    </span>
+                    <div class="hint"><strong>Hint:</strong> The procedure specifies that *pure* Mainland China domestic flights follow a different process and are excluded here.</div>
+                </div>
+            </li>
+        </ol>
+        
+        <button onclick="checkAnswers()">Check Answers</button>
+        <div id="results"></div>
+    </div>
+
+    <div id="modal-overlay">
+        <div id="modal-content">
+            <h2>Excellent Work!</h2>
+            <p>You've selected all the correct words. Now, drag the steps into the right order to complete the quiz.</p>
+            <button id="modal-close-btn">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        const sortableList = document.getElementById('sortable-list');
+        let draggedItem = null;
+
+        // --- Event Listeners for UI interaction ---
+        sortableList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('choice')) {
+                const choice = e.target;
+                const choiceGroup = choice.closest('.choice-group');
+                choiceGroup.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+                choice.classList.add('selected');
+            }
+        });
+        
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            document.getElementById('modal-overlay').style.display = 'none';
+        });
+
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') {
+                document.getElementById('modal-overlay').style.display = 'none';
+            }
+        });
+
+        // --- Drag and Drop functionality ---
+        sortableList.addEventListener('dragstart', (e) => {
+            if (e.target.tagName === 'LI') {
+                draggedItem = e.target;
+                setTimeout(() => e.target.classList.add('dragging'), 0);
+            }
+        });
+        sortableList.addEventListener('dragend', () => {
+            if (draggedItem) {
+                draggedItem.classList.remove('dragging');
+                draggedItem = null;
+            }
+        });
+        sortableList.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const afterElement = getDragAfterElement(sortableList, e.clientY);
+            if (draggedItem) {
+                if (afterElement == null) {
+                    sortableList.appendChild(draggedItem);
+                } else {
+                    sortableList.insertBefore(draggedItem, afterElement);
+                }
+            }
+        });
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('li:not(.dragging)')];
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) { return { offset, element: child }; }
+                else { return closest; }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // --- Main Quiz Logic ---
+        function checkAnswers() {
+            const correctOrder = ['3', '1', '5', '4', '2'];
+            const listItems = document.querySelectorAll('#sortable-list li');
+            const resultsDiv = document.getElementById('results');
+            let allChoicesCorrect = true;
+            let orderIsCorrect = true;
+            
+            document.querySelectorAll('.hint').forEach(hint => hint.style.display = 'none');
+            
+            // 1. Check if all word choices are correct
+            document.querySelectorAll('.choice-group').forEach(group => {
+                const selectedChoice = group.querySelector('.choice.selected');
+                if (!selectedChoice || selectedChoice.dataset.value.toLowerCase() !== group.dataset.answer.toLowerCase()) {
+                    allChoicesCorrect = false;
+                }
+            });
+
+            // 2. Check if the order is correct
+            listItems.forEach((item, index) => {
+                if (item.dataset.id !== correctOrder[index]) orderIsCorrect = false;
+            });
+            
+            // 3. Display Modal Pop-up if choices are correct but order is not
+            if (allChoicesCorrect && !orderIsCorrect) {
+                document.getElementById('modal-overlay').style.display = 'flex';
+                return; // Stop the function to let user correct the order
+            }
+
+            // 4. If not the modal case, provide full feedback on everything
+            document.querySelectorAll('.choice-group').forEach(group => {
+                const selectedChoice = group.querySelector('.choice.selected');
+                const correctAnswer = group.dataset.answer;
+                const hint = group.closest('.step-container').querySelector('.hint');
+                group.querySelectorAll('.choice').forEach(choice => choice.classList.remove('correct', 'incorrect'));
+                if (selectedChoice) {
+                    const isCorrect = selectedChoice.dataset.value.toLowerCase() === correctAnswer.toLowerCase();
+                    selectedChoice.classList.add(isCorrect ? 'correct' : 'incorrect');
+                    if (!isCorrect && hint) hint.style.display = 'block';
+                } else {
+                    if (hint) hint.style.display = 'block';
+                }
+            });
+
+            listItems.forEach((item, index) => {
+                item.classList.remove('correct-order', 'incorrect-order');
+                item.classList.add(item.dataset.id === correctOrder[index] ? 'correct-order' : 'incorrect-order');
+            });
+            
+            resultsDiv.classList.remove('results-correct', 'results-incorrect');
+            if (allChoicesCorrect && orderIsCorrect) {
+                resultsDiv.textContent = "🎉 Congratulations! All answers are correct! 🎉";
+                resultsDiv.classList.add('results-correct');
+            } else {
+                resultsDiv.textContent = "Keep practicing! Review the highlighted answers and hints.";
+                resultsDiv.classList.add('results-incorrect');
+            }
+        }
+    </script>
+</body>
+</html>
